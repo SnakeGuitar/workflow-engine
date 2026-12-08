@@ -115,7 +115,7 @@ export function Executions({ canEdit }: { canEdit: boolean }) {
   );
 }
 
-function Detail({ history: { execution, steps, changes, nodeTypes }, name }: { history: ExecutionHistory; name: string }) {
+function Detail({ history: { execution, steps, changes, nodeTypes, artifacts }, name }: { history: ExecutionHistory; name: string }) {
   const { state, currentNode, dueAt } = execution;
   const finished = state === "Completed" || state === "Failed";
   return (
@@ -144,6 +144,17 @@ function Detail({ history: { execution, steps, changes, nodeTypes }, name }: { h
           <div><code>{currentNode}</code><p>{state === "Waiting" && dueAt ? `Waiting until ${dateTime(dueAt)}` : "In progress"}</p></div>
         </li>}
       </ol>
+      {artifacts.length > 0 && <>
+        <h3>Files</h3>
+        <ul className="service-list">
+          {artifacts.map(file => (
+            <li key={file.id}>
+              <div><code>{file.fileName}</code><p>{file.size} bytes, SHA-256 {file.sha256}</p></div>
+              {file.canDownload && <a className="button" href={`/api/artifacts/${file.id}`} download>Download</a>}
+            </li>
+          ))}
+        </ul>
+      </>}
       <h3>State changes</h3>
       <ol className="changes">
         {changes.map((change, index) => (

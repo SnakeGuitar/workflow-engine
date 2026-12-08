@@ -11,8 +11,6 @@ public class Program
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddAccounts(builder.Configuration);
         builder.Services.AddAccess();
-        builder.Services.AddSingleton(OperationCatalog.BuiltIn);
-        builder.Services.AddSingleton<WorkflowCompiler>();
         builder.Services.AddScoped<IWorkflowStore, PostgresWorkflowStore>();
         builder.Services.AddEngine(builder.Configuration);
         builder.Services.AddHttpForwarder();
@@ -30,6 +28,7 @@ public class Program
         app.MapWorkflows();
         app.MapEvents();
         app.MapExecutions();
+        app.MapServices();
         app.MapSimulator();
         await app.RunAsync();
     }

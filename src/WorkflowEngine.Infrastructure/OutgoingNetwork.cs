@@ -8,10 +8,12 @@ public sealed class PrivateNetworkException() : Exception("Webhooks cannot call 
 /// <summary>Creates the client for third parties. It can keep webhooks away from the network that hosts the engine.</summary>
 internal static class OutgoingNetwork
 {
-    internal static HttpClient CreateClient(Uri simulator, bool blockPrivate)
+    internal static HttpClient CreateClient(Uri simulator, bool blockPrivate, bool reuseConnections = true)
     {
+        // .NET can repeat a request when a reused connection was closed, which calls without deduplication must avoid.
+        var lifetime = reuseConnections ? TimeSpan.FromMinutes(5) : TimeSpan.Zero;
         var handler = new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false, UseCookies = false,
-            PooledConnectionLifetime = TimeSpan.FromMinutes(5) };
+            PooledConnectionLifetime = lifetime };
         if (blockPrivate)
             handler.ConnectCallback = async (context, cancellation) =>
             {

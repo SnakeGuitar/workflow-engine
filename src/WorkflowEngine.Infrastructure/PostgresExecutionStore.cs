@@ -27,6 +27,15 @@ public sealed class PostgresExecutionStore(WorkflowDatabase db, TimeProvider clo
             WHERE w."State" = 'Active' AND v."Document" @> jsonb_build_object('nodes', jsonb_build_array(
                 jsonb_build_object('type', 'Event', 'parameters', jsonb_build_object('eventType', {received.Type}::text))))
             """).AsNoTracking().ToListAsync(cancellation);
+        var ids = versions.Select(version => version.WorkflowId).ToArray();
+        var owners = await db.Set<StoredWorkflow>().Where(w => ids.Contains(w.Id)).ToDictionaryAsync(w => w.Id, w => w.OwnerId, cancellation);
+        versions.RemoveAll(version =>
+        {
+            var document = Parse(version.Document);
+            var source = document.Nodes.Single(n => n.Id == document.StartNode).ConnectionId ?? IncomingEvent.Integration;
+            return source != received.Source || (received.Tester != null && received.Tester != owners[version.WorkflowId]
+                && document.Nodes.Any(n => n.ConnectionId != null));
+        });
         var context = new JsonObject { ["event"] = received.Data.DeepClone(), ["nodes"] = new JsonObject() }.ToJsonString();
         var executions = versions.Select(version => new StoredExecution
         {
@@ -56,7 +65,7 @@ public sealed class PostgresExecutionStore(WorkflowDatabase db, TimeProvider clo
             row.Lease = Guid.NewGuid();
             row.LeaseUntil = now + LeaseDuration;
             var execution = new Execution(row.Id, row.WorkflowId, row.Version, Enum.Parse<ExecutionState>(row.State),
-                row.CurrentNode, row.Attempt, row.DueAt, JsonNode.Parse(row.Context)!.AsObject(), row.Lease);
+                row.CurrentNode, row.Attempt, row.DueAt, JsonNode.Parse(row.Context)!.AsObject(), row.Lease, row.Dispatched);
             if (execution.State != ExecutionState.Running)
                 Record(row.Id, ExecutionStateMachine.Transition(execution, ExecutionState.Running, now));
             row.State = execution.State.ToString();
@@ -83,6 +92,7 @@ public sealed class PostgresExecutionStore(WorkflowDatabase db, TimeProvider clo
                 .SetProperty(e => e.CurrentNode, execution.CurrentNode)
                 .SetProperty(e => e.Attempt, execution.Attempt)
                 .SetProperty(e => e.DueAt, execution.DueAt)
+                .SetProperty(e => e.Dispatched, execution.Dispatched)
                 .SetProperty(e => e.Context, context)
                 .SetProperty(e => e.LeaseUntil, now + LeaseDuration)
                 .SetProperty(e => e.UpdatedAt, now), cancellation);
@@ -110,7 +120,7 @@ public sealed class PostgresExecutionStore(WorkflowDatabase db, TimeProvider clo
         return rows.Select(View).ToArray();
     }
 
-    public async Task<ExecutionHistory?> FindAsync(Guid id, CancellationToken cancellation)
+    public async Task<ExecutionHistory?> FindAsync(Guid id, string userId, CancellationToken cancellation)
     {
         var row = await db.Set<StoredExecution>().AsNoTracking().SingleOrDefaultAsync(e => e.Id == id, cancellation);
         if (row == null) return null;
@@ -119,7 +129,10 @@ public sealed class PostgresExecutionStore(WorkflowDatabase db, TimeProvider clo
         var changes = await db.Set<StoredChange>().Where(c => c.ExecutionId == id).OrderBy(c => c.Id)
             .Select(c => new RecordedChange(c.Source, c.Target, c.Timestamp)).ToListAsync(cancellation);
         var document = await LoadDocumentAsync(row.WorkflowId, row.Version, cancellation);
-        return new(View(row), steps, changes, document.Nodes.ToDictionary(n => n.Id, n => n.Type));
+        var owned = await db.Set<StoredWorkflow>().AnyAsync(w => w.Id == row.WorkflowId && w.OwnerId == userId, cancellation);
+        var artifacts = await db.Set<StoredArtifact>().Where(a => a.ExecutionId == id).OrderBy(a => a.CreatedAt)
+            .Select(a => new Artifact(a.Id, a.Node, a.FileName, a.MediaType, a.Size, a.Sha256, owned)).ToListAsync(cancellation);
+        return new(View(row), steps, changes, document.Nodes.ToDictionary(n => n.Id, n => n.Type), artifacts);
     }
 
     private static ExecutionSummary View(StoredExecution row) => new(row.Id, row.WorkflowId, row.Version, row.EventId,

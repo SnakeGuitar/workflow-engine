@@ -21,6 +21,7 @@ internal sealed class StoredExecution
     public required string CurrentNode { get; set; }
     public int Attempt { get; set; } = 1;
     public DateTimeOffset? DueAt { get; set; }
+    public bool Dispatched { get; set; }
     public Guid Lease { get; set; }
     public DateTimeOffset? LeaseUntil { get; set; }
     // Plain text: jsonb rejects some valid JSON that events and webhook responses can contain.

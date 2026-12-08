@@ -14,7 +14,7 @@ public sealed record Step(string Node, int Attempt, DateTimeOffset StartedAt, Da
 public sealed record Progress(Step? Step, StateChange? Change);
 
 public sealed class Execution(Guid id, Guid workflowId, int version, ExecutionState state, string currentNode,
-    int attempt, DateTimeOffset? dueAt, JsonObject context, Guid lease)
+    int attempt, DateTimeOffset? dueAt, JsonObject context, Guid lease, bool dispatched = false)
 {
     public Guid Id => id;
     public Guid WorkflowId => workflowId;
@@ -24,6 +24,12 @@ public sealed class Execution(Guid id, Guid workflowId, int version, ExecutionSt
     public ExecutionState State { get; internal set; } = state;
     public string CurrentNode { get; internal set; } = currentNode;
     public int Attempt { get; internal set; } = attempt;
+
+    /// <summary>Saved before a call that must not be repeated (CA-100e).</summary>
+    public bool Dispatched { get; internal set; } = dispatched;
+
+    /// <summary>True only in the process that saved the mark. After a crash nobody knows whether the call was made.</summary>
+    internal bool DispatchedHere { get; set; }
 
     /// <summary>Set while the current node waits, and kept after the wait ends until the node finishes.</summary>
     public DateTimeOffset? DueAt { get; internal set; } = dueAt;

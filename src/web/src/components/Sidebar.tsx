@@ -9,7 +9,7 @@ interface Props {
 }
 
 export function Sidebar({ user, page, compact, onSignOut }: Props) {
-  const link = (name: "Workflows" | "Executions") => {
+  const link = (name: "Workflows" | "Executions" | "Services") => {
     const path = name.toLowerCase();
     return (
       <a href={`#/${path}`} title={name} aria-label={name} aria-current={page === path ? "page" : undefined}>
@@ -20,7 +20,7 @@ export function Sidebar({ user, page, compact, onSignOut }: Props) {
   return (
     <aside className={compact ? "sidebar compact" : "sidebar"}>
       <div className="brand"><Logo /><span>Workflow Engine</span></div>
-      <nav>{link("Workflows")}{link("Executions")}
+      <nav>{link("Workflows")}{link("Executions")}{user.role === "Editor" && link("Services")}
         {user.role === "Editor" && <a href="/simulator/" target="_blank" title="Simulator" aria-label="Simulator">
           <Icon name="Simulator" /><span>Simulator</span>
         </a>}

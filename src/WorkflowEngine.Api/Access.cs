@@ -43,6 +43,8 @@ internal static class Access
         return Task.CompletedTask;
     }
 
+    internal static string Id(this ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier)!;
+
     internal sealed class Login
     {
         public required string Username { get; init; }

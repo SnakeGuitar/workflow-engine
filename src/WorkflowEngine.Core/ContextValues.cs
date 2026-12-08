@@ -16,6 +16,8 @@ public static partial class ContextValues
     [GeneratedRegex(@"\{([A-Za-z_][\w-]*(?:\.[\w-]+)+)\}")]
     private static partial Regex Variable();
 
+    public static IEnumerable<string> Variables(string template) => Variable().Matches(template).Select(match => match.Groups[1].Value);
+
     /// <summary>Returns null when the data does not exist or is a JSON null.</summary>
     public static JsonNode? Find(JsonNode context, string path)
     {

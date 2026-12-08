@@ -2,7 +2,7 @@
 
 An event-driven workflow platform with a visual node editor, DAG compilation, durable asynchronous execution, timers, retries and an HTTP-based third-party simulator. Editors can design workflows for services with an accessible interface through extensible operations (RF-101), and run offline tasks on the engine host that publish reusable artifacts (RF-102). Shopify, OpenAI and Google Docs in Drive form one reference flow (RF-100). Access uses fixed Editor and Reader roles.
 
-The repository contains the specification, architecture, diagrams, committed scope and an executable delivery gate. Run `python3 harness/verify.py contract` for structural consistency or `python3 harness/verify.py release` for delivery status. The editor, compiler, execution engine, simulator and Docker Compose setup are implemented. RF-100, RF-101, RF-102, the independent acceptance project and the full experiment CLI are pending.
+The repository contains the specification, architecture, diagrams, committed scope and an executable delivery gate. Run `python3 harness/verify.py contract` for structural consistency or `python3 harness/verify.py release` for delivery status. The editor, compiler, execution engine, simulator and Docker Compose setup are implemented. RF-100, RF-101 and RF-102 are partly implemented (see [services](docs/en/services.md)). The independent acceptance project and the full experiment CLI are pending.
 
 ## Run
 

@@ -1,7 +1,6 @@
 import type { Edge, Node } from "@xyflow/react";
 import type { Diagram, DiagramNode, NodeType, Parameters } from "./types";
 
-export const operations = ["Send email", "Send SMS", "Call webhook"];
 export const operators = ["=", "≠", ">", "≥", "<", "≤", "contains", "exists"];
 export const units = { seconds: 1, minutes: 60, hours: 3600, days: 86400 };
 export type Unit = keyof typeof units;
@@ -15,6 +14,7 @@ export type FlowNode = Node<{
   kind: NodeType;
   parameters: Parameters;
   operation: string | null;
+  connectionId: string | null;
   failed?: boolean;
 }, "station">;
 
@@ -25,7 +25,8 @@ export function toFlow(diagram: Diagram): { nodes: FlowNode[]; edges: Edge[] } {
     id: crypto.randomUUID(),
     type: "station",
     position: node.position ?? { x: 0, y: index * 112 },
-    data: { name: node.id, kind: node.type, parameters: node.parameters, operation: node.operation ?? null },
+    data: { name: node.id, kind: node.type, parameters: node.parameters,
+      operation: node.operation ?? null, connectionId: node.connectionId ?? null },
   }));
   const idOf = (name: string) => nodes.find(node => node.data.name === name)?.id;
   const edges = diagram.edges.flatMap((edge): Edge[] => {
@@ -44,6 +45,7 @@ export function toDiagram(nodes: FlowNode[], edges: Edge[]): Diagram {
       parameters: data.parameters,
       position: { x: Math.round(position.x), y: Math.round(position.y) },
       operation: data.operation,
+      connectionId: data.connectionId,
     })),
     edges: edges.filter(edge => names.has(edge.source) && names.has(edge.target)).map(edge => ({
       source: names.get(edge.source)!,
@@ -84,7 +86,7 @@ export function newNode(kind: NodeType, position: { x: number; y: number }, take
   for (let n = 2; taken.includes(name); n++) name = `${base}_${n}`;
   return {
     id: crypto.randomUUID(), type: "station", position, selected: true,
-    data: { name, kind, parameters: initialParameters[kind], operation: kind === "Action" ? "Send email" : null },
+    data: { name, kind, parameters: initialParameters[kind], operation: kind === "Action" ? "Send email" : null, connectionId: null },
   };
 }
 

@@ -16,6 +16,7 @@ public sealed class WorkflowValidator(OperationCatalog catalog)
             else if (!nodes.TryAdd(node.Id, node)) errors.Add($"{node.Id}: duplicate identifier");
             ValidateNode(node, errors);
         }
+        foreach (var node in nodes.Values) ValidateOutputs(node, nodes, errors);
         var starts = nodes.Values.Where(n => n.Type == "Event").ToArray();
         if (starts.Length == 0) errors.Add("missing start event");
         if (starts.Length > 1) errors.Add("multiple start events");
@@ -48,6 +49,31 @@ public sealed class WorkflowValidator(OperationCatalog catalog)
         DetectCycles(outgoing, errors);
         return errors;
     }
+
+    /// <summary>References to an operation with declared outputs must name one of them (CA-100c).</summary>
+    private void ValidateOutputs(DiagramNode node, Dictionary<string, DiagramNode> nodes, List<string> errors)
+    {
+        if (node.Parameters.ValueKind != JsonValueKind.Object) return;
+        IEnumerable<string> paths = Texts(node.Parameters).SelectMany(ContextValues.Variables);
+        if (node.Type == "Condition")
+            paths = node.Parameters.TryGetProperty("path", out var path) && path.ValueKind == JsonValueKind.String ? [path.GetString()!] : [];
+        foreach (var reference in paths.Distinct())
+        {
+            var parts = reference.Trim().Split('.');
+            if (parts.Length < 2 || parts[0] != "nodes" || !nodes.TryGetValue(parts[1], out var source)
+                || catalog.Find(source.Operation ?? "") is not { Outputs.IsDefault: false } operation) continue;
+            if (parts is not [_, _, "statusCode"] && (parts.Length < 4 || parts[2] != "response" || !operation.Outputs.Contains(parts[3])))
+                errors.Add($"{node.Id}: unknown output {reference}");
+        }
+    }
+
+    private static IEnumerable<string> Texts(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.String => [value.GetString()!],
+        JsonValueKind.Object => value.EnumerateObject().SelectMany(property => Texts(property.Value)),
+        JsonValueKind.Array => value.EnumerateArray().SelectMany(Texts),
+        _ => []
+    };
 
     private static void DetectCycles(Dictionary<string, List<Edge>> outgoing, List<string> errors)
     {
@@ -117,7 +143,14 @@ public sealed class WorkflowValidator(OperationCatalog catalog)
             case "Action":
                 var operation = catalog.Find(node.Operation ?? "");
                 if (operation == null) errors.Add($"{node.Id}: unknown action {node.Operation}");
-                else foreach (var input in operation.RequiredInputs) Require(input);
+                else
+                {
+                    foreach (var input in operation.RequiredInputs) Require(input);
+                    if (operation.Provider != null && node.ConnectionId == null) errors.Add($"{node.Id}: choose a connection");
+                    if (operation.Provider == null && node.ConnectionId != null) errors.Add($"{node.Id}: this action does not use a connection");
+                }
+                if (node.Operation == "local.document" && Field("format") is not (null or "" or "docx" or "pptx" or "xlsx"))
+                    errors.Add($"{node.Id}: use docx, pptx or xlsx");
                 if (node.Operation == "Call webhook" && (!Uri.TryCreate(Field("url"), UriKind.Absolute, out var uri)
                     || uri.Scheme is not ("http" or "https") || string.IsNullOrEmpty(uri.Host)))
                     errors.Add($"{node.Id}: invalid webhook URL");

@@ -84,11 +84,11 @@ public sealed class SendEmailAction(ThirdPartyClient client) : IAction
     public bool StoresResponse => false;
     public string Summarize(JsonObject parameters) => $"To {parameters.Text("recipient")}: {parameters.Text("subject")}";
 
-    public Task<ActionResult> ExecuteAsync(JsonObject parameters, string reference, CancellationToken cancellation) =>
+    public Task<ActionResult> ExecuteAsync(JsonObject parameters, ActionCall call, CancellationToken cancellation) =>
         client.SendToSimulatorAsync("email", new()
         {
             ["recipient"] = parameters.Text("recipient"), ["subject"] = parameters.Text("subject"), ["body"] = parameters.Text("body")
-        }, reference, cancellation);
+        }, call.Reference, cancellation);
 }
 
 public sealed class SendSmsAction(ThirdPartyClient client) : IAction
@@ -97,9 +97,9 @@ public sealed class SendSmsAction(ThirdPartyClient client) : IAction
     public bool StoresResponse => false;
     public string Summarize(JsonObject parameters) => $"To {parameters.Text("phone")}: {parameters.Text("text")}";
 
-    public Task<ActionResult> ExecuteAsync(JsonObject parameters, string reference, CancellationToken cancellation) =>
+    public Task<ActionResult> ExecuteAsync(JsonObject parameters, ActionCall call, CancellationToken cancellation) =>
         client.SendToSimulatorAsync("sms", new() { ["phone"] = parameters.Text("phone"), ["text"] = parameters.Text("text") },
-            reference, cancellation);
+            call.Reference, cancellation);
 }
 
 public sealed class CallWebhookAction(ThirdPartyClient client) : IAction
@@ -111,12 +111,12 @@ public sealed class CallWebhookAction(ThirdPartyClient client) : IAction
         Uri.TryCreate(parameters.Text("url"), UriKind.Absolute, out var url)
             ? $"POST {url.GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.UriEscaped)}" : "POST";
 
-    public Task<ActionResult> ExecuteAsync(JsonObject parameters, string reference, CancellationToken cancellation)
+    public Task<ActionResult> ExecuteAsync(JsonObject parameters, ActionCall call, CancellationToken cancellation)
     {
         if (!Uri.TryCreate(parameters.Text("url"), UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https"))
             return Task.FromResult(new ActionResult(ActionOutcome.PermanentFailure, Error: "The webhook URL is not valid."));
         var headers = parameters["headers"] is JsonObject list
             ? list.Select(h => KeyValuePair.Create(h.Key, h.Value == null ? "" : ContextValues.Text(h.Value))).ToArray() : [];
-        return client.SendAsync(url, parameters.Text("body"), headers, reference, cancellation);
+        return client.SendAsync(url, parameters.Text("body"), headers, call.Reference, cancellation);
     }
 }

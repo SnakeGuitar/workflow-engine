@@ -10,7 +10,7 @@ import { StationNode } from "../components/StationNode";
 import { TrackEdge } from "../components/TrackEdge";
 import { eventTypeOf, idErrors, locate, newNode, toDiagram, toFlow, type FlowNode } from "../diagram";
 import { replaceHash, setUnsaved } from "../router";
-import type { Diagram, NodeType, WorkflowState } from "../types";
+import type { Connection as Account, Diagram, NodeType, Operation, WorkflowState } from "../types";
 
 const nodeTypes = { station: StationNode };
 const edgeTypes = { track: TrackEdge };
@@ -18,7 +18,7 @@ const palette: [NodeType, string][] = [
   ["Event", "Starts the workflow"],
   ["Condition", "Splits into yes or no"],
   ["Timer", "Waits, then continues"],
-  ["Action", "Email, SMS or webhook"],
+  ["Action", "Message, service or file"],
 ];
 // Leaves room for the floating panels.
 const fit = { padding: { top: "30px", bottom: "30px", left: "290px", right: "360px" }, maxZoom: 1 } as const;
@@ -50,6 +50,7 @@ function Canvas({ workflowId, canEdit }: Props) {
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [info, setInfo] = useState<{ id: string | null; state: WorkflowState; version: number }>(
     { id: workflowId, state: "Draft", version: 0 });
+  const [services, setServices] = useState<{ operations: Operation[]; connections: Account[] }>({ operations: [], connections: [] });
   const [saved, setSaved] = useState(emptyDiagram);
   const [result, setResult] = useState<Outcome & { content: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -85,6 +86,12 @@ function Canvas({ workflowId, canEdit }: Props) {
     }).catch(error => current && setLoadError(errorsOf(error)[0]));
     return () => { current = false; };
   }, [workflowId]);
+
+  useEffect(() => {
+    Promise.all([api.listOperations(), canEdit ? api.listConnections() : Promise.resolve([])])
+      .then(([operations, connections]) => setServices({ operations, connections }))
+      .catch(error => setLoadError(errorsOf(error)[0]));
+  }, [canEdit]);
 
   useEffect(() => {
     setUnsaved(unsaved);
@@ -246,7 +253,7 @@ function Canvas({ workflowId, canEdit }: Props) {
         </aside>}
 
         <aside className="float properties">
-          {selected.length === 1 ? <Properties key={selected[0].id} node={selected[0]} canEdit={canEdit}
+          {selected.length === 1 ? <Properties key={selected[0].id} node={selected[0]} canEdit={canEdit} {...services}
             onChange={data => setNodes(list => list.map(node =>
               node.id === selected[0].id ? { ...node, data: { ...node.data, ...data } } : node))}
             onDelete={() => void flow.deleteElements({ nodes: [{ id: selected[0].id }] })} />

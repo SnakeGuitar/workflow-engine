@@ -31,6 +31,11 @@ public sealed class WorkflowDatabase(DbContextOptions<WorkflowDatabase> options)
             execution.HasIndex(e => new { e.State, e.DueAt });
             execution.HasIndex(e => e.CreatedAt);
         });
+        builder.Entity<StoredConnection>().ToTable("Connections").HasOne<Account>().WithMany().HasForeignKey(c => c.OwnerId);
+        builder.Entity<StoredOperation>().ToTable("Operations").HasKey(o => new { o.OwnerId, o.Name, o.Number });
+        builder.Entity<StoredOperation>().HasOne<Account>().WithMany().HasForeignKey(o => o.OwnerId);
+        builder.Entity<StoredArtifact>().ToTable("Artifacts").HasIndex(a => new { a.ExecutionId, a.Node, a.FileName }).IsUnique();
+        builder.Entity<StoredArtifact>().HasOne<StoredExecution>().WithMany().HasForeignKey(a => a.ExecutionId);
         builder.Entity<StoredStep>().ToTable("ExecutionSteps").HasOne<StoredExecution>().WithMany().HasForeignKey(s => s.ExecutionId);
         builder.Entity<StoredChange>().ToTable("ExecutionChanges").HasOne<StoredExecution>().WithMany().HasForeignKey(c => c.ExecutionId);
     }

@@ -37,6 +37,7 @@ services:
       ConnectionStrings__WorkflowDatabase: Host=postgres;Database=workflow_engine;Username=workflow_engine;Password='${POSTGRES_PASSWORD}'
       Simulator__BaseUrl: http://simulator:8080
       Webhooks__BlockPrivateNetworks: "true"
+      DataProtection__KeysPath: /keys
       # The session cookie is marked Secure when the visitor uses HTTPS.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       # Set these in .env (see .env.example). Without account passwords the first start fails; without a key, events are rejected.
@@ -49,6 +50,8 @@ services:
       Accounts__1__Role: Reader
     ports:
       - "127.0.0.1:${APP_PORT:-8080}:8080"
+    volumes:
+      - app-keys:/keys
 
   # Started with: docker compose --profile tunnel up -d
   cloudflared:
@@ -62,3 +65,5 @@ services:
 
 volumes:
   postgres-data:
+  # Keys that decrypt the saved connections.
+  app-keys:

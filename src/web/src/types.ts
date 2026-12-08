@@ -8,6 +8,7 @@ export interface DiagramNode {
   parameters: Parameters;
   position?: { x: number; y: number } | null;
   operation?: string | null;
+  connectionId?: string | null;
 }
 
 export interface DiagramEdge {
@@ -65,4 +66,21 @@ export interface ExecutionHistory {
   steps: Step[];
   changes: { source: ExecutionState; target: ExecutionState; timestamp: string }[];
   nodeTypes: Record<string, NodeType>;
+  artifacts: { id: string; node: string; fileName: string; size: number; sha256: string; canDownload: boolean }[];
+}
+
+export interface Connection {
+  id: string;
+  provider: string;
+  name: string;
+  baseUrl: string;
+  revoked: boolean;
+}
+
+export interface Operation {
+  name: string;
+  version: string;
+  provider: string | null;
+  inputs: string[];
+  outputs: string[];
 }

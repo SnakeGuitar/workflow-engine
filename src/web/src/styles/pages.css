@@ -107,6 +107,12 @@
 .timeline .next .station { background: var(--track); }
 .changes { display: grid; gap: 6px; list-style: none; font-size: 13px; }
 .changes li { display: flex; justify-content: space-between; gap: 12px; }
+.services { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 24px; align-items: start; }
+.services form { display: grid; gap: 14px; }
+.service-list { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.service-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.service-list li > div { min-width: 0; }
+.service-list code { overflow-wrap: anywhere; }
 .dialog { width: min(480px, calc(100vw - 32px)); padding: 28px; border: 0; border-radius: 20px; color: var(--ink); }
 .dialog::backdrop { background: rgb(17 28 54 / .5); }
 .dialog form { display: grid; gap: 16px; }

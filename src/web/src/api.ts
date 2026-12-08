@@ -1,4 +1,4 @@
-import type { Diagram, Execution, ExecutionHistory, User, Workflow } from "./types";
+import type { Connection, Diagram, Execution, ExecutionHistory, Operation, User, Workflow } from "./types";
 
 export class ApiError extends Error {
   constructor(public status: number, public errors: string[]) {
@@ -53,6 +53,11 @@ export const api = {
   validate: (id: string) => request<{ errors: string[] }>("POST", `/workflows/${id}/validate`),
   activate: (id: string) => request<Workflow>("POST", `/workflows/${id}/activate`),
   deactivate: (id: string) => request<Workflow>("POST", `/workflows/${id}/deactivate`),
+  listConnections: () => request<Connection[]>("GET", "/connections"),
+  connect: (values: Record<string, string>) => request<Connection>("POST", "/connections", values),
+  revokeConnection: (id: string) => request<void>("DELETE", `/connections/${id}`),
+  listOperations: () => request<Operation[]>("GET", "/operations"),
+  publishOperation: (descriptor: unknown) => request<unknown>("POST", "/operations", descriptor),
   getSample: () => request<Diagram>("GET", "/samples/activation-reminder"),
   listExecutions: (workflowId: string, state: string) => {
     const query = new URLSearchParams();

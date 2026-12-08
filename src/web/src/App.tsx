@@ -5,6 +5,7 @@ import { Editor } from "./pages/Editor";
 import { Executions } from "./pages/Executions";
 import { Login } from "./pages/Login";
 import { Workflows } from "./pages/Workflows";
+import { Services } from "./pages/Services";
 import { setUnsaved, useRoute } from "./router";
 import type { User } from "./types";
 
@@ -44,6 +45,7 @@ export function App() {
     <div className="app">
       <Sidebar user={user} page={page} compact={Boolean(id)} onSignOut={signOut} />
       {page === "executions" ? <Executions canEdit={canEdit} />
+        : page === "services" && canEdit ? <Services />
         : id ? <Editor key={route.visit} workflowId={id === "new" ? null : id} canEdit={canEdit} />
         : <Workflows canEdit={canEdit} />}
     </div>

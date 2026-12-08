@@ -6,6 +6,9 @@ namespace WorkflowEngine.Core;
 /// <summary>Runs the current node of an execution, using only the compiled document (ADR-16, AR-17).</summary>
 public sealed class ExecutionInterpreter(IEnumerable<IAction> actions, TimeProvider clock)
 {
+    /// <summary>Name of the action that runs every operation bound to a connection.</summary>
+    public const string ConnectedOperation = "Connected operation";
+
     /// <summary>Waits before attempts 2, 3 and 4 (RN-09).</summary>
     private static readonly TimeSpan[] RetryDelays =
         [TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(30)];
@@ -51,13 +54,20 @@ public sealed class ExecutionInterpreter(IEnumerable<IAction> actions, TimeProvi
     {
         var input = node.Operation ?? "";
         IAction? action = null;
+        if (execution.Dispatched && !execution.DispatchedHere)
+            return Fail(execution, new(node.Id, execution.Attempt, started, started, "Error", input, Error: "delivery_uncertain"));
         ActionResult result;
         try
         {
-            action = registry.GetValueOrDefault(input) ?? throw new InvalidOperationException($"Action {input} is not available.");
+            action = registry.GetValueOrDefault(node.ConnectionId == null ? input : ConnectedOperation) ?? throw new InvalidOperationException($"Action {input} is not available.");
             var parameters = ContextValues.Resolve(JsonObject.Create(node.Parameters)!, execution.Context);
-            input = Shorten(action.Summarize(parameters));
-            result = await action.ExecuteAsync(parameters, $"{execution.Id}:{node.Id}", cancellation);
+            if (action.SendsAtMostOnce && !execution.Dispatched)
+            {
+                execution.Dispatched = execution.DispatchedHere = true;
+                return new(null, null);
+            }
+            if (node.ConnectionId == null) input = Shorten(action.Summarize(parameters));
+            result = await action.ExecuteAsync(parameters, new(execution.Id, execution.WorkflowId, node), cancellation);
         }
         catch (Exception error) when (!cancellation.IsCancellationRequested)
         {
@@ -72,7 +82,8 @@ public sealed class ExecutionInterpreter(IEnumerable<IAction> actions, TimeProvi
                 if (execution.Context["nodes"] is not JsonObject nodes) execution.Context["nodes"] = nodes = [];
                 nodes[node.Id] = new JsonObject { ["statusCode"] = result.StatusCode, ["response"] = result.Response?.DeepClone() };
             }
-            return Advance(execution, dag, null, Success(execution, started, input, $"Answered {result.StatusCode}"));
+            return Advance(execution, dag, null, Success(execution, started, input,
+                result.StatusCode == null ? "Done" : $"Answered {result.StatusCode}"));
         }
 
         var now = clock.GetUtcNow();
@@ -81,10 +92,14 @@ public sealed class ExecutionInterpreter(IEnumerable<IAction> actions, TimeProvi
         {
             var due = now + RetryDelays[execution.Attempt - 1];
             execution.Attempt++;
+            execution.Dispatched = execution.DispatchedHere = false;
             return new(step, Wait(execution, due, now));
         }
-        return new(step, ExecutionStateMachine.Transition(execution, ExecutionState.Failed, now));
+        return Fail(execution, step);
     }
+
+    private static Progress Fail(Execution execution, Step step) =>
+        new(step, ExecutionStateMachine.Transition(execution, ExecutionState.Failed, step.FinishedAt));
 
     private Step Success(Execution execution, DateTimeOffset started, string input, string detail) =>
         new(execution.CurrentNode, execution.Attempt, started, clock.GetUtcNow(), "Success", input, detail);
@@ -98,6 +113,7 @@ public sealed class ExecutionInterpreter(IEnumerable<IAction> actions, TimeProvi
     private static Progress Advance(Execution execution, CompiledDag dag, string? output, Step step)
     {
         execution.DueAt = null;
+        execution.Dispatched = execution.DispatchedHere = false;
         var edge = dag.Edges.FirstOrDefault(e => e.Source == execution.CurrentNode && (output == null || e.Output == output));
         if (edge == null)
             return new(step, ExecutionStateMachine.Transition(execution, ExecutionState.Completed, step.FinishedAt));

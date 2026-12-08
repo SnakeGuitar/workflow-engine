@@ -6,6 +6,7 @@
 - [Arquitectura y reglas verificables](architecture.md)
 - [Diagramas UML](design/diagrams/README.md)
 - [Despliegue en Raspberry Pi 5 con Cloudflare](deployment.md)
+- [Servicios y archivos](services.md)
 - [Enunciado de la materia](project-idea.txt)
 - Contexto del equipo: [contexto](human/context.md), [decisiones](human/decisions.md), [riesgos](human/risks.md), [arnés e hitos](human/harness-and-milestones.md), [historial](human/changelog.md)
 

@@ -28,6 +28,7 @@ public sealed class Engine : IAsyncLifetime
 
     public HttpClient Simulator { get; } = new();
     public HttpClient Editor { get; private set; } = null!;
+    public string OpenAi { get; set; } = "http://127.0.0.1:1";
     public FakeTimeProvider Clock => apps[^1].Root.Clock;
 
     public async Task InitializeAsync()
@@ -61,9 +62,11 @@ public sealed class Engine : IAsyncLifetime
             .UseSetting("ConnectionStrings:WorkflowDatabase", new NpgsqlConnectionStringBuilder(Server) { Database = database, MaxPoolSize = 30 }.ToString())
             .UseSetting("Simulator:BaseUrl", Simulator.BaseAddress!.ToString())
             .UseSetting("Webhooks:BlockPrivateNetworks", blockPrivateNetworks.ToString())
+            .UseSetting("Providers:OpenAI:BaseUrl", OpenAi)
             .UseSetting("IntegrationKey", "test-key")
             .UseSetting("Accounts:0:Username", "editor").UseSetting("Accounts:0:Password", "Editor-2026!").UseSetting("Accounts:0:Role", "Editor")
-            .UseSetting("Accounts:1:Username", "reader").UseSetting("Accounts:1:Password", "Reader-2026!").UseSetting("Accounts:1:Role", "Reader"));
+            .UseSetting("Accounts:1:Username", "reader").UseSetting("Accounts:1:Password", "Reader-2026!").UseSetting("Accounts:1:Role", "Reader")
+            .UseSetting("Accounts:2:Username", "editor2").UseSetting("Accounts:2:Password", "Editor-2026!").UseSetting("Accounts:2:Role", "Editor"));
         apps.Add((root, app));
         Editor = await SignInAsync("editor", "Editor-2026!");
     }

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +19,15 @@ public static class EngineSetup
         services.AddSingleton<IAction, SendEmailAction>();
         services.AddSingleton<IAction, SendSmsAction>();
         services.AddSingleton<IAction, CallWebhookAction>();
+        services.AddSingleton<IAction, ConnectedOperationAction>();
+        services.AddSingleton<IAction, DocumentAction>();
+        services.AddSingleton<IAction, AnalyzeAction>();
+        services.AddSingleton<ArtifactStore>();
+        services.AddSingleton(_ => new ProviderClient(OutgoingNetwork.CreateClient(simulator,
+            configuration.GetValue<bool>("Webhooks:BlockPrivateNetworks"), reuseConnections: false)));
+        services.AddScoped<ServiceRegistry>();
+        var protection = services.AddDataProtection().SetApplicationName("WorkflowEngine");
+        if (configuration["DataProtection:KeysPath"] is { Length: > 0 } keys) protection.PersistKeysToFileSystem(new DirectoryInfo(keys));
         services.AddSingleton<ExecutionInterpreter>();
         services.AddScoped<IExecutionStore, PostgresExecutionStore>();
         services.AddHostedService<ExecutionWorker>();
@@ -50,7 +60,7 @@ public static class EngineSetup
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
         var change = await scope.ServiceProvider.GetRequiredService<IWorkflowStore>()
-            .ChangeAsync(SampleId, null, WorkflowCommand.Activate, CancellationToken.None);
+            .ChangeAsync(SampleId, owner.Id, null, WorkflowCommand.Activate, CancellationToken.None);
         if (change.Errors.Count > 0) throw new InvalidOperationException("Sample workflow: " + string.Join("; ", change.Errors));
     }
 }

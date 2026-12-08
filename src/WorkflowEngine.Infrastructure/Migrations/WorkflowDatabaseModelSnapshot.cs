@@ -157,52 +157,7 @@ namespace WorkflowEngine.Infrastructure.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
-            ExecutionTables.Build(modelBuilder);
-
-            modelBuilder.Entity("WorkflowEngine.Infrastructure.StoredVersion", b =>
-                {
-                    b.Property<Guid>("WorkflowId")
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("Number")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Document")
-                        .IsRequired()
-                        .HasColumnType("jsonb");
-
-                    b.HasKey("WorkflowId", "Number");
-
-                    b.ToTable("WorkflowVersions", (string)null);
-                });
-
-            modelBuilder.Entity("WorkflowEngine.Infrastructure.StoredWorkflow", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Diagram")
-                        .IsRequired()
-                        .HasColumnType("jsonb");
-
-                    b.Property<string>("OwnerId")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("State")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<int>("Version")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("OwnerId");
-
-                    b.ToTable("Workflows", (string)null);
-                });
+            ServiceTables.Build(modelBuilder);
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
                 {
@@ -231,11 +186,29 @@ namespace WorkflowEngine.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("WorkflowEngine.Infrastructure.StoredArtifact", b =>
+                {
+                    b.HasOne("WorkflowEngine.Infrastructure.StoredExecution", null)
+                        .WithMany()
+                        .HasForeignKey("ExecutionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("WorkflowEngine.Infrastructure.StoredChange", b =>
                 {
                     b.HasOne("WorkflowEngine.Infrastructure.StoredExecution", null)
                         .WithMany()
                         .HasForeignKey("ExecutionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("WorkflowEngine.Infrastructure.StoredConnection", b =>
+                {
+                    b.HasOne("WorkflowEngine.Infrastructure.Account", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -251,6 +224,15 @@ namespace WorkflowEngine.Infrastructure.Migrations
                     b.HasOne("WorkflowEngine.Infrastructure.StoredVersion", null)
                         .WithMany()
                         .HasForeignKey("WorkflowId", "Version")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("WorkflowEngine.Infrastructure.StoredOperation", b =>
+                {
+                    b.HasOne("WorkflowEngine.Infrastructure.Account", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
