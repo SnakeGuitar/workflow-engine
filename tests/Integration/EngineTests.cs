@@ -96,6 +96,8 @@ public class EngineTests : IAsyncLifetime
         await engine.FailAsync("sms", new { kind = "error", status = 400, remaining = 1 });
         await engine.SendEventAsync("1", "greet", new { name = "Ana" });
         Assert.Contains("400", (string?)(await engine.UntilAsync("Failed"))["steps"]![1]!["error"]);
+        // The newest execution comes first in the list.
+        engine.Advance(TimeSpan.FromSeconds(1));
         await engine.SendEventAsync("2", "greet", new { other = "Ana" });
         Assert.Contains("event.name", (string?)(await engine.UntilAsync("Failed", 2))["steps"]![1]!["error"]);
         Assert.Empty(await engine.MessagesAsync());
