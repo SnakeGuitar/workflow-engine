@@ -7,7 +7,7 @@ public sealed record Position(double X, double Y);
 public sealed record DiagramNode(string Id, string Type, JsonElement Parameters,
     Position? Position = null, string? Operation = null, string? ConnectionId = null);
 public sealed record Edge(string Source, string Target, string? Output = null);
-public sealed record WorkflowDiagram(DiagramNode[] Nodes, Edge[] Edges);
+public sealed record WorkflowDiagram(DiagramNode[] Nodes, Edge[] Edges, string? Name = null);
 
 public sealed record Operation(string Name, string Version, string AdapterDigest, ImmutableArray<string> RequiredInputs);
 

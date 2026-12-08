@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <title>Simulator</title>
+</head>
+<body>
+  <header>
+    <h1>Third-party simulator</h1>
+    <p>This is a simulation. No real email, SMS or HTTP service receives these messages.</p>
+  </header>
+  <main>
+    <p id="problem" role="alert" hidden></p>
+    <section>
+      <div class="head">
+        <h2>Received messages</h2>
+        <select id="filter" aria-label="Service">
+          <option value="">All services</option><option value="email">Email</option><option value="sms">SMS</option><option value="http">HTTP</option>
+        </select>
+        <button id="clear">Clear messages</button>
+      </div>
+      <div id="messages"></div>
+    </section>
+    <aside>
+      <section>
+        <h2>Failures</h2>
+        <form id="failure">
+          <label>Service <select name="service"><option value="email">Email</option><option value="sms">SMS</option><option value="http">HTTP</option></select></label>
+          <label>Failure <select name="kind">
+            <option value="error">Answer with an error</option><option value="network">Drop the connection</option>
+            <option value="latency">Wait, then record and answer</option><option value="late">Record, then answer late</option>
+          </select></label>
+          <label>Error status <input name="status" type="number" min="400" max="599" value="500" required></label>
+          <label>Seconds to wait <input name="seconds" type="number" min="0" max="120" step="any" value="12" required></label>
+          <label>Number of requests <input name="remaining" type="number" min="1" placeholder="Until turned off"></label>
+          <button>Turn on</button>
+        </form>
+        <ul id="failures"></ul>
+      </section>
+      <section>
+        <h2>HTTP answers</h2>
+        <p>Every path under /http answers 200 and {} until you change it.</p>
+        <form id="answer">
+          <label>Path <input name="path" value="/account-status" pattern="/.*" required></label>
+          <label>Status <input name="status" type="number" min="200" max="599" value="200" required></label>
+          <label>JSON body <textarea name="body" rows="3" spellcheck="false">{"active": false}</textarea></label>
+          <button>Save answer</button>
+        </form>
+        <ul id="answers"></ul>
+      </section>
+    </aside>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

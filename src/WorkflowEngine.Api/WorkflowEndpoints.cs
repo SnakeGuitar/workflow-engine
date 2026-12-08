@@ -34,6 +34,8 @@ internal static class WorkflowEndpoints
     {
         if (diagram.Nodes == null || diagram.Edges == null || diagram.Edges.Any(e => e == null))
             return Results.BadRequest(new { error = "Provide arrays of nodes and edges." });
+        if (diagram.Name?.Length > 80)
+            return Results.BadRequest(new { error = "Use a name of at most 80 characters." });
         foreach (var node in diagram.Nodes)
         {
             if (node == null || !WorkflowValidator.Supports(node.Type))

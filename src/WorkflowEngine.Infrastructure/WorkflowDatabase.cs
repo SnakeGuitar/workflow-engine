@@ -22,6 +22,17 @@ public sealed class WorkflowDatabase(DbContextOptions<WorkflowDatabase> options)
         builder.Entity<StoredVersion>().Property(v => v.Document).HasColumnType("jsonb");
         builder.Entity<StoredVersion>().HasOne<StoredWorkflow>().WithMany().HasForeignKey(v => v.WorkflowId);
         builder.Entity<Account>().Property(a => a.Role).HasMaxLength(6);
+        builder.Entity<StoredEvent>().ToTable("Events").HasKey(e => new { e.Source, e.Id });
+        builder.Entity<StoredExecution>(execution =>
+        {
+            execution.ToTable("Executions");
+            execution.HasOne<StoredVersion>().WithMany().HasForeignKey(e => new { e.WorkflowId, e.Version });
+            execution.HasOne<StoredEvent>().WithMany().HasForeignKey(e => new { e.EventSource, e.EventId });
+            execution.HasIndex(e => new { e.State, e.DueAt });
+            execution.HasIndex(e => e.CreatedAt);
+        });
+        builder.Entity<StoredStep>().ToTable("ExecutionSteps").HasOne<StoredExecution>().WithMany().HasForeignKey(s => s.ExecutionId);
+        builder.Entity<StoredChange>().ToTable("ExecutionChanges").HasOne<StoredExecution>().WithMany().HasForeignKey(c => c.ExecutionId);
     }
 }
 
