@@ -1,4 +1,4 @@
-# The build stages run on the machine's own architecture. The output is portable, so it also runs on arm64 (Raspberry Pi 5).
+# The build stages run on the machine's own architecture. The output is portable, so it runs on x64 (Azure virtual machine) and arm64 (Raspberry Pi 5).
 FROM --platform=$BUILDPLATFORM node:24-alpine AS web
 WORKDIR /web
 COPY src/web/package.json src/web/package-lock.json ./

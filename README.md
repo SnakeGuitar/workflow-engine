@@ -12,7 +12,7 @@ With Docker, copy `.env.example` to `.env`, fill in the empty values (`TUNNEL_TO
 docker compose up -d --build
 ```
 
-Open http://localhost:8080 and sign in with the Editor account. The "Activation reminder" workflow is already active. For remote access, follow the [deployment guide](docs/en/deployment.md) ([español](docs/es/deployment.md)).
+Open http://localhost:8080 and sign in with the Editor account. The "Activation reminder" workflow is already active. For remote access on an Azure virtual machine or a Raspberry Pi 5, follow the [deployment guide](docs/en/deployment.md) ([español](docs/es/deployment.md)).
 
 For development on Windows, with the .NET 10 SDK and Node.js 24, run `scripts/start-dev.ps1`, then `npm ci` and `npm run dev` in `src/web`, and open http://localhost:5173. It uses the local accounts `editor` / `Editor-2026!` and `reader` / `Reader-2026!`.
 
@@ -28,4 +28,4 @@ Tests: `dotnet test tests/Unit`, `dotnet test tests/Architecture` and `dotnet te
 
 English is the language for the product UI, code, identifiers, comments, API contracts, configuration and file names. Documentation is maintained in English and Spanish; code examples use English in both. English requirements are authoritative. Stable requirement and acceptance IDs remain unchanged across languages.
 
-Target stack: .NET/ASP.NET Core, PostgreSQL, React/TypeScript and React Flow. Deadline: 2026-12-02.
+Target stack: .NET/ASP.NET Core, PostgreSQL, React/TypeScript and React Flow. Deadline: 2026-12-10.

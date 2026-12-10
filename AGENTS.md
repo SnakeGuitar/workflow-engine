@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Web workflow engine: node editor → validation and DAG compilation → asynchronous engine with waits/retries → webhooks and email/SMS/HTTP POST simulator, with sign-in and two roles (Editor and Reader). Scope: [project-idea.txt](project-idea.txt) plus role-based access, personal connections, extensible services and local artifact tasks (RF-100, RF-101, RF-102). Deadline: 2026-12-02.
+Web workflow engine: node editor → validation and DAG compilation → asynchronous engine with waits/retries → webhooks and email/SMS/HTTP POST simulator, with sign-in and two roles (Editor and Reader). Scope: [project-idea.txt](project-idea.txt) plus role-based access, personal connections, extensible services and local artifact tasks (RF-100, RF-101, RF-102). Deadline: 2026-12-10.
 
 ## What to read
 

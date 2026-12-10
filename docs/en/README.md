@@ -5,7 +5,7 @@
 - [Requirements and acceptance criteria](requirements.md)
 - [Architecture and enforceable rules](architecture.md)
 - [UML diagrams](design/diagrams/README.md)
-- [Deployment on a Raspberry Pi 5 with Cloudflare](deployment.md)
+- [Deployment with Docker and Cloudflare (Azure or Raspberry Pi 5)](deployment.md)
 - [Services and files](services.md)
 - [Course assignment](project-idea.txt)
 - Team context: [context](human/context.md), [decisions](human/decisions.md), [risks](human/risks.md), [harness and milestones](human/harness-and-milestones.md), [changelog](human/changelog.md)
