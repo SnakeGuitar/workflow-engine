@@ -14,5 +14,7 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="../../samples/activation-reminder.json" LogicalName="activation-reminder.json" />
+    <EmbeddedResource Include="../../samples/incident-alert.json" LogicalName="incident-alert.json" />
+    <EmbeddedResource Include="../../samples/purchase-order.json" LogicalName="purchase-order.json" />
   </ItemGroup>
 </Project>

@@ -11,6 +11,24 @@ An Editor adds connections and operations in **Services**. Only their owner can 
 | Another HTTP service | Create a connection and an operation with the same **Service ID**. Each change creates a version; active workflows keep theirs until they are activated again. |
 | `local.document` | Creates a Word, PowerPoint or Excel file. |
 | `local.analyze` | Summarizes a CSV by groups. The text is in `{nodes.<id>.response.report}`. |
+| `Check zone` | Says which zone holds a point (RF-103). Write one zone per line: `name, latitude, longitude, radius in meters`. Later nodes read `{nodes.<id>.response.zone}`, `inside`, `nearest`, `distanceMeters` and `mapUrl`. |
+| `Create order` | Places an order with the simulator's order service (RF-104). The number is in `{nodes.<id>.response.orderId}`, with `status` and `etaMinutes`. |
+
+## Try the place and order examples
+
+The installation activates *Incident alert* and *Purchase order*. In **Executions > Send test event**, send one of these and open the simulator:
+
+```json
+{ "latitude": 19.5411, "longitude": -96.9271, "kind": "security", "description": "Broken window" }
+```
+
+with the event type `incident.reported`. Use `"kind": "event"` or a point far away, such as latitude `19.55`, to follow the other branches.
+
+```json
+{ "customer": "Ana", "items": "2 coffees", "address": "Av. Xalapa 100", "email": "ana@example.com" }
+```
+
+with the event type `purchase.requested`. The execution shows the ticket file and the simulator shows the order and the email.
 
 Files are downloaded from **Executions**. Shopify needs the application to have a public HTTPS address.
 

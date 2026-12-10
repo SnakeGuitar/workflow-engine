@@ -58,3 +58,7 @@ RF-100, ADR-100 and RH-100 specify personal connections, provider operations and
 ## 1.3 — Extensible services and local artifacts
 
 RF-101, RF-102 and ADR-101 define independent provider installation, offline tasks and artifact publication. Live evidence is declared per criterion.
+
+## 1.4 — Places and purchase orders
+
+RF-103 adds the Check zone action and the *Incident alert* example; RF-104 adds the Create order action, the simulator order receiver and the *Purchase order* example. RF-90, RN-10 and the glossary include both actions. Requested by the course instructor as an improvement after the 2026-12-10 delivery.

@@ -10,7 +10,7 @@
 <body>
   <header>
     <h1>Third-party simulator</h1>
-    <p>This is a simulation. No real email, SMS or HTTP service receives these messages.</p>
+    <p>This is a simulation. No real email, SMS, HTTP or order service receives these messages.</p>
   </header>
   <main>
     <p id="problem" role="alert" hidden></p>
@@ -18,7 +18,7 @@
       <div class="head">
         <h2>Received messages</h2>
         <select id="filter" aria-label="Service">
-          <option value="">All services</option><option value="email">Email</option><option value="sms">SMS</option><option value="http">HTTP</option>
+          <option value="">All services</option><option value="email">Email</option><option value="sms">SMS</option><option value="http">HTTP</option><option value="orders">Orders</option>
         </select>
         <button id="clear">Clear messages</button>
       </div>
@@ -28,7 +28,7 @@
       <section>
         <h2>Failures</h2>
         <form id="failure">
-          <label>Service <select name="service"><option value="email">Email</option><option value="sms">SMS</option><option value="http">HTTP</option></select></label>
+          <label>Service <select name="service"><option value="email">Email</option><option value="sms">SMS</option><option value="http">HTTP</option><option value="orders">Orders</option></select></label>
           <label>Failure <select name="kind">
             <option value="error">Answer with an error</option><option value="network">Drop the connection</option>
             <option value="latency">Wait, then record and answer</option><option value="late">Record, then answer late</option>

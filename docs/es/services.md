@@ -11,6 +11,24 @@ Un Editor agrega conexiones y operaciones en **Services**. Solo su dueño puede 
 | Otro servicio HTTP | Crea una conexión y una operación con el mismo **Service ID**. Cada cambio crea una versión; los flujos activos conservan la suya hasta volver a activarlos. |
 | `local.document` | Crea un archivo Word, PowerPoint o Excel. |
 | `local.analyze` | Resume un CSV por grupos. El texto queda en `{nodes.<id>.response.report}`. |
+| `Check zone` | Dice qué zona contiene un punto (RF-103). Escribe una zona por línea: `name, latitude, longitude, radius in meters`. Los nodos siguientes leen `{nodes.<id>.response.zone}`, `inside`, `nearest`, `distanceMeters` y `mapUrl`. |
+| `Create order` | Registra un pedido en el servicio de pedidos del simulador (RF-104). El número queda en `{nodes.<id>.response.orderId}`, junto con `status` y `etaMinutes`. |
+
+## Probar los ejemplos de lugares y pedidos
+
+La instalación activa *Incident alert* y *Purchase order*. En **Executions > Send test event**, envía uno de estos y abre el simulador:
+
+```json
+{ "latitude": 19.5411, "longitude": -96.9271, "kind": "security", "description": "Broken window" }
+```
+
+con el tipo de evento `incident.reported`. Usa `"kind": "event"` o un punto lejano, como la latitud `19.55`, para recorrer las otras ramas.
+
+```json
+{ "customer": "Ana", "items": "2 coffees", "address": "Av. Xalapa 100", "email": "ana@example.com" }
+```
+
+con el tipo de evento `purchase.requested`. La ejecución muestra el archivo del ticket y el simulador muestra el pedido y el correo.
 
 Los archivos se descargan desde **Executions**. Shopify necesita que la aplicación tenga una dirección pública con HTTPS.
 

@@ -11,6 +11,14 @@ public static class EngineSetup
 {
     private static readonly Guid SampleId = new("a0000000-0000-4000-8000-000000000001");
 
+    /// <summary>Examples installed once on an empty slot: the assignment (RF-19), a reported incident (RF-103) and a purchase (RF-104).</summary>
+    private static readonly (Guid Id, string Resource)[] Samples =
+    [
+        (SampleId, "activation-reminder.json"),
+        (new("a0000000-0000-4000-8000-000000000002"), "incident-alert.json"),
+        (new("a0000000-0000-4000-8000-000000000003"), "purchase-order.json")
+    ];
+
     public static void AddEngine(this IServiceCollection services, IConfiguration configuration)
     {
         var simulator = SimulatorUrl(configuration);
@@ -22,6 +30,8 @@ public static class EngineSetup
         services.AddSingleton<IAction, ConnectedOperationAction>();
         services.AddSingleton<IAction, DocumentAction>();
         services.AddSingleton<IAction, AnalyzeAction>();
+        services.AddSingleton<IAction, CheckZoneAction>();
+        services.AddSingleton<IAction, CreateOrderAction>();
         services.AddSingleton<ArtifactStore>();
         services.AddSingleton(_ => new ProviderClient(OutgoingNetwork.CreateClient(simulator,
             configuration.GetValue<bool>("Webhooks:BlockPrivateNetworks"), reuseConnections: false)));
@@ -37,30 +47,37 @@ public static class EngineSetup
         new((configuration["Simulator:BaseUrl"] ?? "http://localhost:5090").TrimEnd('/') + "/");
 
     /// <summary>The assignment example (RF-19), calling the configured simulator.</summary>
-    public static WorkflowDiagram ReadSample(IConfiguration configuration)
+    public static WorkflowDiagram ReadSample(IConfiguration configuration) => ReadSample(configuration, "activation-reminder.json");
+
+    private static WorkflowDiagram ReadSample(IConfiguration configuration, string resource)
     {
-        using var stream = typeof(EngineSetup).Assembly.GetManifestResourceStream("activation-reminder.json")!;
+        using var stream = typeof(EngineSetup).Assembly.GetManifestResourceStream(resource)!;
         using var reader = new StreamReader(stream);
         var text = reader.ReadToEnd().Replace("http://simulator.invalid/", SimulatorUrl(configuration).ToString());
         return JsonSerializer.Deserialize<WorkflowDiagram>(text, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
     }
 
-    /// <summary>Installs the example once. Later changes made by an Editor are kept.</summary>
+    /// <summary>Installs each example once. Later changes made by an Editor are kept.</summary>
     public static async Task InstallSampleAsync(IServiceProvider services, IConfiguration configuration)
+    {
+        foreach (var (id, resource) in Samples) await InstallAsync(services, configuration, id, resource);
+    }
+
+    private static async Task InstallAsync(IServiceProvider services, IConfiguration configuration, Guid id, string resource)
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<WorkflowDatabase>();
         var owner = await db.Users.Where(user => user.Role == "Editor").OrderBy(user => user.UserName).FirstOrDefaultAsync();
-        if (owner == null || await db.Set<StoredWorkflow>().AnyAsync(workflow => workflow.Id == SampleId)) return;
+        if (owner == null || await db.Set<StoredWorkflow>().AnyAsync(workflow => workflow.Id == id)) return;
         db.Add(new StoredWorkflow
         {
-            Id = SampleId, OwnerId = owner.Id,
-            Diagram = JsonSerializer.Serialize(ReadSample(configuration), new JsonSerializerOptions(JsonSerializerDefaults.Web))
+            Id = id, OwnerId = owner.Id,
+            Diagram = JsonSerializer.Serialize(ReadSample(configuration, resource), new JsonSerializerOptions(JsonSerializerDefaults.Web))
         });
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
         var change = await scope.ServiceProvider.GetRequiredService<IWorkflowStore>()
-            .ChangeAsync(SampleId, owner.Id, null, WorkflowCommand.Activate, CancellationToken.None);
-        if (change.Errors.Count > 0) throw new InvalidOperationException("Sample workflow: " + string.Join("; ", change.Errors));
+            .ChangeAsync(id, owner.Id, null, WorkflowCommand.Activate, CancellationToken.None);
+        if (change.Errors.Count > 0) throw new InvalidOperationException($"Sample workflow {resource}: " + string.Join("; ", change.Errors));
     }
 }

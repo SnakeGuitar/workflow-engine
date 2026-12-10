@@ -15,24 +15,33 @@ public sealed class Inbox(TimeProvider clock)
     private const int Capacity = 1000;
     private readonly Lock gate = new();
     private readonly LinkedList<Message> messages = [];
-    private readonly HashSet<(string, string)> references = [];
+    private readonly Dictionary<(string, string), Message> references = [];
     private readonly Dictionary<string, Failure> failures = [];
     private readonly Dictionary<string, Answer> answers = [];
     private long lastId;
 
-    /// <summary>Records a message once per reference (CA-90c).</summary>
-    public void Receive(string service, string destination, JsonNode? content, string? reference)
+    /// <summary>Records a message once per reference (CA-90c) and returns the stored one, also for a repeat.</summary>
+    public Message Receive(string service, string destination, JsonNode? content, string? reference)
     {
         lock (gate)
         {
-            if (reference != null && !references.Add((service, reference))) return;
-            messages.AddFirst(new Message(++lastId, service, destination, content, reference, clock.GetUtcNow()));
-            if (messages.Count <= Capacity) return;
-            var oldest = messages.Last!.Value;
-            if (oldest.Reference != null) references.Remove((oldest.Service, oldest.Reference));
-            messages.RemoveLast();
+            if (reference != null && references.TryGetValue((service, reference), out var known)) return known;
+            // Orders get their number here, inside the lock, so a stored message never changes afterwards.
+            if (service == "orders" && content is JsonObject order) order["orderId"] = OrderId(lastId + 1);
+            var message = new Message(++lastId, service, destination, content, reference, clock.GetUtcNow());
+            messages.AddFirst(message);
+            if (reference != null) references[(service, reference)] = message;
+            if (messages.Count > Capacity)
+            {
+                var oldest = messages.Last!.Value;
+                if (oldest.Reference != null) references.Remove((oldest.Service, oldest.Reference));
+                messages.RemoveLast();
+            }
+            return message;
         }
     }
+
+    public static string OrderId(long id) => $"ORD-{id:D4}";
 
     public Message[] List(string? service)
     {
