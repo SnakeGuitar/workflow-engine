@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.3 |
-| Input | [requirements.md](requirements.md) v1.3 |
+| Version | 1.4 |
+| Input | [requirements.md](requirements.md) v1.4 |
 | Rationale and alternatives | [human/decisions.md](human/decisions.md) (not needed for implementation) |
 | Harness and milestones | [human/harness-and-milestones.md](human/harness-and-milestones.md) |
 | Diagrams | [design/diagrams/](design/diagrams/) |

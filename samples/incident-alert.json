@@ -1,0 +1,30 @@
+{
+  "name": "Incident alert",
+  "nodes": [
+    { "id": "incident", "type": "Event", "position": { "x": 0, "y": 0 }, "parameters": { "eventType": "incident.reported" } },
+    { "id": "zone", "type": "Action", "operation": "Check zone", "position": { "x": 0, "y": 112 },
+      "parameters": { "latitude": "{event.latitude}", "longitude": "{event.longitude}",
+        "zones": "Main building, 19.5410, -96.9270, 120\nCampus, 19.5410, -96.9270, 600" } },
+    { "id": "on_campus", "type": "Condition", "position": { "x": 0, "y": 224 },
+      "parameters": { "path": "nodes.zone.response.inside", "operator": "=", "value": true } },
+    { "id": "is_security", "type": "Condition", "position": { "x": 0, "y": 348 },
+      "parameters": { "path": "event.kind", "operator": "=", "value": "security" } },
+    { "id": "guard", "type": "Action", "operation": "Send SMS", "position": { "x": 0, "y": 472 },
+      "parameters": { "phone": "+1 555 0110",
+        "text": "Security alert in {nodes.zone.response.zone}: {event.description} {nodes.zone.response.mapUrl}" } },
+    { "id": "events_team", "type": "Action", "operation": "Send email", "position": { "x": 172, "y": 472 },
+      "parameters": { "recipient": "events@example.com", "subject": "Event in {nodes.zone.response.zone}",
+        "body": "{event.description}\nLocation: {nodes.zone.response.mapUrl}" } },
+    { "id": "outside", "type": "Action", "operation": "Send email", "position": { "x": 344, "y": 348 },
+      "parameters": { "recipient": "security@example.com", "subject": "Report outside campus",
+        "body": "{event.kind}: {event.description}\n{nodes.zone.response.distanceMeters} m from {nodes.zone.response.nearest}\n{nodes.zone.response.mapUrl}" } }
+  ],
+  "edges": [
+    { "source": "incident", "target": "zone" },
+    { "source": "zone", "target": "on_campus" },
+    { "source": "on_campus", "target": "is_security", "output": "yes" },
+    { "source": "on_campus", "target": "outside", "output": "no" },
+    { "source": "is_security", "target": "guard", "output": "yes" },
+    { "source": "is_security", "target": "events_team", "output": "no" }
+  ]
+}

@@ -75,7 +75,11 @@ const shopifyOrder = "shopify.order.created";
 const labels: Record<string, string> = { groupBy: "Group by column", value: "Value column", data: "CSV data" };
 const hints: Record<string, string> = {
   items: "For example, {event.items}", model: "Model name from your OpenAI account", data: "The first line has the column names.",
+  latitude: "From -90 to 90. For example, {event.latitude}", longitude: "From -180 to 180. For example, {event.longitude}",
+  zones: "One per line: name, latitude, longitude, radius in meters. The first zone that holds the point wins.",
+  customer: "For example, {event.customer}", address: "For example, {event.address}",
 };
+const longInputs = ["content", "instructions", "data", "zones", "items"];
 
 interface Props {
   node: FlowNode;
@@ -132,7 +136,7 @@ export function Properties({ node, operations, connections, canEdit, onChange, o
           {inputs.map(key => key === "format"
             ? <Select key={key} label="Format" value={text(parameters.format)} options={["docx", "pptx", "xlsx"]} onChange={format => set({ format })} />
             : <Field key={key} label={labels[key] ?? key[0].toUpperCase() + key.slice(1)} value={text(parameters[key])} hint={hints[key]}
-                long={["content", "instructions", "data"].includes(key)} onChange={value => set({ [key]: value })} />)}
+                long={longInputs.includes(key)} onChange={value => set({ [key]: value })} />)}
           {chosen && chosen.outputs.length > 0 && <small>Later nodes can use {chosen.outputs.map(item => `{nodes.${name}.response.${item}}`).join(", ")}.</small>}
         </>}
         {operation === "Send email" && <>

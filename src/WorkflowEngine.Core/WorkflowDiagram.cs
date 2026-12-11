@@ -31,6 +31,8 @@ public sealed class OperationCatalog(IEnumerable<Operation> operations)
         new("Call webhook", "1", "", ["url"]),
         new("local.document", "1", "", ["format", "title", "content"], null, ["artifactId", "fileName", "size", "sha256"]),
         new("local.analyze", "1", "", ["data", "groupBy", "value"], null, ["report", "artifactId", "fileName", "size", "sha256"]),
+        new("Check zone", "1", "", ["latitude", "longitude", "zones"], null, ["zone", "inside", "nearest", "distanceMeters", "mapUrl"]),
+        new("Create order", "1", "", ["customer", "items", "address"], null, ["orderId", "status", "etaMinutes"]),
         ServiceOperations.OpenAiSummarize.ToOperation()
     ]);
 }

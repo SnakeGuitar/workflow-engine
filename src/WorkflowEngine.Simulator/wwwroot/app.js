@@ -1,6 +1,6 @@
 // Addresses are relative because the page is also served under /simulator/ by the main application.
 const $ = id => document.getElementById(id);
-const names = { email: "Email", sms: "SMS", http: "HTTP" };
+const names = { email: "Email", sms: "SMS", http: "HTTP", orders: "Order" };
 
 async function call(method, path, body) {
   const response = await fetch("api/" + path, {
@@ -35,7 +35,7 @@ function dateTime(value) {
 function showMessage(message) {
   const content = typeof message.content === "string" ? message.content : JSON.stringify(message.content, null, 2);
   return element("article", "",
-    element("div", "", element("strong", `${names[message.service]} to ${message.destination}`), element("small", dateTime(message.receivedAt))),
+    element("div", "", element("strong", `${names[message.service]} ${message.service === "orders" ? "for" : "to"} ${message.destination}`), element("small", dateTime(message.receivedAt))),
     element("pre", content), element("small", `Reference: ${message.reference ?? "none"}`));
 }
 

@@ -5,7 +5,7 @@ namespace WorkflowEngine.Simulator;
 
 public class Program
 {
-    private static readonly string[] Services = ["email", "sms", "http"];
+    private static readonly string[] Services = ["email", "sms", "http", "orders"];
 
     public static void Main(string[] args)
     {
@@ -26,6 +26,7 @@ public class Program
         app.MapPost("/email", (HttpContext context, Inbox inbox) => ReceiveAsync(context, inbox, "email", "recipient"));
         app.MapPost("/sms", (HttpContext context, Inbox inbox) => ReceiveAsync(context, inbox, "sms", "phone"));
         app.MapPost("/http/{**path}", (HttpContext context, Inbox inbox) => ReceiveAsync(context, inbox, "http", null));
+        app.MapPost("/orders", (HttpContext context, Inbox inbox) => ReceiveAsync(context, inbox, "orders", "customer"));
     }
 
     private static async Task<IResult> ReceiveAsync(HttpContext context, Inbox inbox, string service, string? destinationField)
@@ -45,13 +46,18 @@ public class Program
             return Results.Empty;
         }
         if (failure?.Kind == "latency") await Task.Delay(TimeSpan.FromSeconds(failure.Seconds), context.RequestAborted);
-        inbox.Receive(service, destination, content, context.Request.Headers["X-Reference"].FirstOrDefault());
+        var message = inbox.Receive(service, destination, content, context.Request.Headers["X-Reference"].FirstOrDefault());
         if (failure?.Kind == "late") await Task.Delay(TimeSpan.FromSeconds(failure.Seconds), context.RequestAborted);
 
+        // A repeated order gets the number it was given the first time (RF-104).
+        if (service == "orders") return Results.Ok(OrderAnswer(message));
         if (service != "http") return Results.Ok(new { accepted = true });
         var answer = inbox.FindAnswer(path);
         return Results.Json(answer.Body, statusCode: answer.Status);
     }
+
+    private static JsonObject OrderAnswer(Message message) =>
+        new() { ["orderId"] = Inbox.OrderId(message.Id), ["status"] = "accepted", ["etaMinutes"] = 40 };
 
     private static void MapAdministration(WebApplication app)
     {

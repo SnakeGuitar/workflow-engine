@@ -151,6 +151,7 @@ public sealed class WorkflowValidator(OperationCatalog catalog)
                 }
                 if (node.Operation == "local.document" && Field("format") is not (null or "" or "docx" or "pptx" or "xlsx"))
                     errors.Add($"{node.Id}: use docx, pptx or xlsx");
+                if (node.Operation == "Check zone") ValidateZone(node.Id, Field, errors);
                 if (node.Operation == "Call webhook" && (!Uri.TryCreate(Field("url"), UriKind.Absolute, out var uri)
                     || uri.Scheme is not ("http" or "https") || string.IsNullOrEmpty(uri.Host)))
                     errors.Add($"{node.Id}: invalid webhook URL");
@@ -158,6 +159,19 @@ public sealed class WorkflowValidator(OperationCatalog catalog)
             default:
                 errors.Add($"{node.Id}: unsupported node type {node.Type}");
                 break;
+        }
+    }
+
+    /// <summary>Written coordinates must be on the map and zones must parse; variables are checked when the step runs (RF-103).</summary>
+    private static void ValidateZone(string id, Func<string, string?> field, List<string> errors)
+    {
+        foreach (var (name, limit) in new[] { ("latitude", 90.0), ("longitude", 180.0) })
+            if (field(name) is { Length: > 0 } text && !text.Contains('{') && !GeoZones.TryCoordinate(text, limit, out _))
+                errors.Add($"{id}: {name} must be a number from -{limit} to {limit}");
+        if (field("zones") is { Length: > 0 } zones && !zones.Contains('{'))
+        {
+            try { GeoZones.Parse(zones); }
+            catch (FormatException error) { errors.Add($"{id}: {error.Message}"); }
         }
     }
 }
