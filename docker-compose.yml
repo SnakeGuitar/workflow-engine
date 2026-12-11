@@ -1,6 +1,7 @@
 services:
   postgres:
     image: postgres:17
+    restart: unless-stopped
     environment:
       POSTGRES_DB: workflow_engine
       POSTGRES_USER: workflow_engine
@@ -14,5 +15,55 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  simulator:
+    build:
+      context: .
+      target: simulator
+    restart: unless-stopped
+
+  # Only this computer can open the published port. Remote access goes through the tunnel.
+  app:
+    build:
+      context: .
+      target: app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      simulator:
+        condition: service_started
+    environment:
+      ConnectionStrings__WorkflowDatabase: Host=postgres;Database=workflow_engine;Username=workflow_engine;Password='${POSTGRES_PASSWORD}'
+      Simulator__BaseUrl: http://simulator:8080
+      Webhooks__BlockPrivateNetworks: "true"
+      DataProtection__KeysPath: /keys
+      # The session cookie is marked Secure when the visitor uses HTTPS.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      # Set these in .env (see .env.example). Without account passwords the first start fails; without a key, events are rejected.
+      IntegrationKey: ${INTEGRATION_KEY:-}
+      Accounts__0__Username: ${EDITOR_USERNAME:-editor}
+      Accounts__0__Password: ${EDITOR_PASSWORD:-}
+      Accounts__0__Role: Editor
+      Accounts__1__Username: ${READER_USERNAME:-reader}
+      Accounts__1__Password: ${READER_PASSWORD:-}
+      Accounts__1__Role: Reader
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    volumes:
+      - app-keys:/keys
+
+  # Started with: docker compose --profile tunnel up -d
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    restart: unless-stopped
+    depends_on: [app]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+
 volumes:
   postgres-data:
+  # Keys that decrypt the saved connections.
+  app-keys:

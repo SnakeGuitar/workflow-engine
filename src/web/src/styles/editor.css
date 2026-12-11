@@ -1,0 +1,52 @@
+.editor { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.editor-bar { display: flex; align-items: center; gap: 12px; flex: none; height: 64px; padding: 0 24px;
+  border-bottom: 1px solid var(--line); background: var(--surface); }
+.editor-bar h1 { overflow: hidden; font: 500 17px/24px var(--mono); text-overflow: ellipsis; white-space: nowrap; }
+.editor-bar p { flex: 1; overflow: hidden; color: var(--muted); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.canvas { position: relative; flex: 1; min-height: 0; }
+
+/* Panels over the canvas */
+.float { position: absolute; z-index: 5; padding: 18px 16px; border-radius: 18px; background: var(--surface);
+  box-shadow: 0 8px 28px rgb(18 28 54 / .12); }
+.float > p { color: var(--muted); }
+.palette { display: grid; gap: 8px; left: 20px; top: 20px; width: 248px; }
+.palette > p { font-size: 13px; line-height: 18px; font-weight: 500; }
+.palette button { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); color: var(--muted); font-size: 13px; line-height: 18px; font-weight: 500; text-align: left; cursor: grab; }
+.palette button:hover { border-color: var(--primary); }
+.palette strong { display: block; color: var(--ink); font-size: 15px; line-height: 22px; font-weight: 600; }
+.properties { right: 20px; top: 20px; width: 320px; max-height: calc(100% - 150px); padding: 18px 20px; overflow: auto; }
+.properties header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.properties fieldset { display: grid; gap: 14px; min-width: 0; border: 0; }
+.float.result { left: 20px; bottom: 20px; display: grid; gap: 8px; width: 390px; max-height: 40%; overflow: auto; }
+.result.good h2 { color: var(--success); }
+.result.bad h2 { color: var(--danger); }
+.result p, .result button { padding: 9px 12px; border: 0; border-radius: 10px; background: var(--event-soft); color: var(--success); text-align: left; }
+.result button { background: var(--danger-soft); color: var(--danger); font: 400 13px/20px var(--mono); overflow-wrap: anywhere; }
+.start { position: absolute; z-index: 4; left: calc(50% - 36px); top: 45%; display: grid; justify-items: center; gap: 10px;
+  padding: 36px 40px; transform: translate(-50%, -50%); border: 2px dashed var(--track); border-radius: 20px;
+  background: var(--surface); text-align: center; }
+.start p { color: var(--muted); }
+
+/* Nodes and connections */
+.flow-node { display: flex; align-items: center; gap: 12px; width: 236px; height: 68px; padding: 0 16px 0 14px; border-radius: 16px;
+  background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 4px 14px rgb(18 28 54 / .1); }
+.flow-node-text { min-width: 0; }
+.flow-node code, .flow-node p { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flow-node p { color: var(--muted); font-size: 13px; line-height: 18px; font-weight: 500; }
+.flow-node.selected { box-shadow: 0 0 0 2.5px var(--primary), 0 4px 14px rgb(18 28 54 / .1); }
+.flow-node.failed { box-shadow: 0 0 0 2.5px var(--danger), 0 4px 14px rgb(18 28 54 / .1); }
+.flow-node.failed.selected { box-shadow: 0 0 0 2.5px var(--danger), 0 0 0 6px #f3b9b5; }
+.flow-node.failed p { color: var(--danger); }
+.flow-node .react-flow__handle { width: 13px; height: 13px; border: 2.5px solid var(--ink); background: var(--surface); }
+.flow-node .react-flow__handle.connectable:hover { border-color: var(--primary); background: var(--primary-soft); }
+.react-flow__edge-text { fill: var(--ink); font: 600 13px Barlow, sans-serif; }
+.react-flow__connection-path { stroke: var(--primary); stroke-width: 4; }
+.react-flow__controls { overflow: hidden; border-radius: 10px; }
+@media (max-width: 1100px) {
+  .palette { width: 200px; }
+  .properties { width: 270px; }
+}
+.editor-bar h1 input { width: 240px; padding: 4px 8px; border: 1px solid transparent; border-radius: 8px; background: none; font: inherit; }
+.editor-bar h1 input:hover, .editor-bar h1 input:focus { border-color: var(--line); background: var(--surface); }
+.properties fieldset > small { color: var(--muted); font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }

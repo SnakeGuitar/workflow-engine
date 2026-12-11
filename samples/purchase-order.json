@@ -1,0 +1,19 @@
+{
+  "name": "Purchase order",
+  "nodes": [
+    { "id": "purchase", "type": "Event", "position": { "x": 0, "y": 0 }, "parameters": { "eventType": "purchase.requested" } },
+    { "id": "order", "type": "Action", "operation": "Create order", "position": { "x": 0, "y": 112 },
+      "parameters": { "customer": "{event.customer}", "items": "{event.items}", "address": "{event.address}" } },
+    { "id": "ticket", "type": "Action", "operation": "local.document", "position": { "x": 0, "y": 224 },
+      "parameters": { "format": "docx", "title": "Order {nodes.order.response.orderId}",
+        "content": "Customer: {event.customer}\nItems: {event.items}\nDelivery address: {event.address}\nEstimated time: {nodes.order.response.etaMinutes} minutes" } },
+    { "id": "confirm", "type": "Action", "operation": "Send email", "position": { "x": 0, "y": 336 },
+      "parameters": { "recipient": "{event.email}", "subject": "Order {nodes.order.response.orderId} confirmed",
+        "body": "Hi {event.customer}, your order arrives at {event.address} in about {nodes.order.response.etaMinutes} minutes." } }
+  ],
+  "edges": [
+    { "source": "purchase", "target": "order" },
+    { "source": "order", "target": "ticket" },
+    { "source": "ticket", "target": "confirm" }
+  ]
+}

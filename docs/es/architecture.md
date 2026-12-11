@@ -2,8 +2,8 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 1.3 |
-| Entrada | [requirements.md](requirements.md) v1.3 |
+| Versión | 1.4 |
+| Entrada | [requirements.md](requirements.md) v1.4 |
 | Razones y alternativas | [human/decisions.md](human/decisions.md) (no necesario para implementar) |
 | Arnés e hitos | [human/harness-and-milestones.md](human/harness-and-milestones.md) |
 | Diagramas | [design/diagrams/](design/diagrams/) |

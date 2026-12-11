@@ -5,6 +5,13 @@ permissions:
 jobs:
   gate:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -16,6 +23,9 @@ jobs:
       - run: dotnet build -warnaserror
       - run: dotnet test tests/Unit --no-build
       - run: dotnet test tests/Architecture --no-build
+      - run: dotnet test tests/Integration --no-build
+        env:
+          TEST_POSTGRES: Host=localhost;Database=postgres;Username=postgres;Password=ci
       - run: npm ci && npm run build
         working-directory: src/web
       - run: python3 harness/verify.py contract

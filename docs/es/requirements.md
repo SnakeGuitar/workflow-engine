@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versión | 1.3 |
+| Versión | 1.4 |
 | Fecha límite | 2026-12-02 |
 | Equipo | 2 personas + agentes de programación |
 | Fuente del alcance | [project-idea.txt](project-idea.txt) (enunciado de la materia) |
@@ -27,7 +27,7 @@ La versión inglesa es la fuente normativa. Los nombres de código, contratos y 
 
 **Ejemplo de referencia (del enunciado).** «Si un nuevo usuario se registra, esperar 2 horas, verificar si activó su cuenta; si no, enviarle un correo de recordatorio y notificar a soporte». Se entrega instalado como flujo de ejemplo (RF-19).
 
-**Alcance.** El enunciado, acceso por rol, conexiones personales, integraciones extensibles y tareas locales con artefactos (RF-30, RF-100, RF-101, RF-102).
+**Alcance.** El enunciado, acceso por rol, conexiones personales, integraciones extensibles, tareas locales con artefactos, verificación de zonas y pedidos de compra (RF-30, RF-100, RF-101, RF-102, RF-103, RF-104).
 
 | # | Tarea del enunciado | Requisitos |
 |---|---|---|
@@ -76,7 +76,7 @@ La versión inglesa es la fuente normativa. Los nombres de código, contratos y 
 | **Paso** | Lo que hace una ejecución en un nodo. Cada intento de una acción es un paso. |
 | **Contexto** | Datos que una ejecución puede leer: `event.<field>` (datos del evento) y `nodes.<id>.statusCode` y `nodes.<id>.response.<field>` (resultado de un webhook o acción de proveedor ya ejecutada). |
 | **Variable** | Texto `{ruta}` dentro de un parámetro, reemplazado por el valor del contexto al ejecutar (por ejemplo `{event.email}`). |
-| **Acción** | Tarea registrada de RF-06, RF-100, RF-101 o RF-102. |
+| **Acción** | Tarea registrada de RF-06, RF-100, RF-101, RF-102, RF-103 o RF-104. |
 | **Conector** | Descriptor o adaptador de proveedor con operaciones versionadas de disparo o acción. |
 | **Conexión** | Autorización de un Editor para una cuenta de proveedor. El nodo del flujo la referencia por ID. |
 | **Webhook saliente** | Llamada HTTP POST a una URL como acción de un flujo. |
@@ -119,7 +119,7 @@ Editar el diagrama de un flujo activo no cambia la versión que se ejecuta hasta
 |---|---|
 | RN-06 | Para envíos al simulador: Un mismo envío (misma ejecución, mismo nodo) se entrega **una sola vez**, aunque haya reintentos o reinicios: lleva una referencia única y el receptor descarta duplicados. |
 | RN-09 | Una acción que falla por un error reintentable (RN-29) se reintenta hasta **3 veces** con esperas de **1 min, 5 min y 30 min**. Agotados los reintentos, la ejecución queda Fallida. |
-| RN-10 | Un flujo es **válido** si: tiene exactamente un nodo Evento; no tiene ciclos; todos sus nodos son alcanzables desde el Evento; los identificadores de nodo son únicos; todo nodo que no es Condición tiene como máximo una salida; toda Condición tiene a lo sumo una salida «sí» y una «no»; todo Temporizador dura más de 0 y como máximo **90 días**; solo usa acciones registradas (RF-06, RF-100, RF-101, RF-102) con parámetros válidos (URL bien formada, destinatario presente). |
+| RN-10 | Un flujo es **válido** si: tiene exactamente un nodo Evento; no tiene ciclos; todos sus nodos son alcanzables desde el Evento; los identificadores de nodo son únicos; todo nodo que no es Condición tiene como máximo una salida; toda Condición tiene a lo sumo una salida «sí» y una «no»; todo Temporizador dura más de 0 y como máximo **90 días**; solo usa acciones registradas (RF-06, RF-100, RF-101, RF-102, RF-103, RF-104) con parámetros válidos (URL bien formada, destinatario presente, coordenadas escritas dentro del mapa, zonas bien formadas). |
 | RN-11 | Cada activación de un flujo crea una versión. Una ejecución conserva la versión con la que empezó. |
 | RN-12 | Cada paso queda registrado: nodo, inicio, fin, resultado, entrada resumida, número de intento y error si lo hubo. El registro no se modifica ni se borra. |
 | RN-29 | Para RF-06: Son reintentables: fallo de red, tiempo de espera agotado (**10 s**) y respuestas 5xx. Una respuesta 4xx no se reintenta. Aplica a las tres acciones, porque todas llaman a un tercero por HTTP. |
@@ -243,7 +243,7 @@ Editar el diagrama de un flujo activo no cambia la versión que se ejecuta hasta
 
 ### 7.5 Simulador de APIs de terceros
 
-**RF-90 Simulador.** Aplicación aparte con receptores de **correo**, **SMS** y **HTTP POST**. Registra lo recibido (instante, destino, contenido y referencia), descarta duplicados con la misma referencia y lo muestra en su propia interfaz.
+**RF-90 Simulador.** Aplicación aparte con receptores de **correo**, **SMS** y **HTTP POST**. El receptor de pedidos de RF-104 además responde con el número de pedido. Registra lo recibido (instante, destino, contenido y referencia), descarta duplicados con la misma referencia y lo muestra en su propia interfaz.
 - **CA-90a** Dado un correo enviado, entonces el simulador lo muestra con destinatario, asunto, cuerpo y referencia.
 - **CA-90b** Dados un SMS y un HTTP POST, entonces el simulador los muestra con destino, contenido y referencia.
 - **CA-90c** Dados dos mensajes con la misma referencia, entonces el simulador registra uno solo y responde con éxito a ambos.
@@ -302,6 +302,19 @@ Las operaciones locales de ejemplo usan el mismo catálogo. El perfil de evidenc
 - **CA-102c** Dado un paso que crea un script, descargar el script Python generado y pasar su ID de artefacto y un valor nuevo a un paso de ejecución local. Para el caso de aceptación la entrada es una cadena. El archivo JSON devuelto debe contener ese valor y su longitud. Tras reiniciar el motor, comprobar que el ID, los bytes y la huella del artefacto son idénticos.
 - **CA-102d** Dado un script que supera su tiempo límite o termina con código distinto de cero, hacer fallar el paso, detener sus procesos hijos y publicar cero archivos parciales. Un script no puede leer el espacio de otra ejecución, credenciales del host ni archivos ajenos a sus entradas y espacio asignado. Denegar descargas a otro usuario. Tras una recuperación, publicar cada salida correcta una sola vez por ejecución, nodo y nombre de salida.
 - **CA-102e** Dado un flujo que pasa la salida de una operación externa a un informe local y el artefacto resultante a otra operación externa, el receptor obtiene los mismos bytes y la misma huella que descarga el titular desde el historial.
+
+### 7.8 Lugares y pedidos de compra
+
+**RF-103 Verificar zona.** La acción **Check zone** recibe una latitud, una longitud y una lista de zonas, una por línea como `name, latitude, longitude, radius in meters`. Encuentra la primera zona cuyo círculo contiene el punto, con distancia de círculo máximo, y entrega a los nodos siguientes `zone`, `inside`, `nearest`, `distanceMeters` y `mapUrl`. No llama a ningún servicio. Las coordenadas escritas deben estar entre -90 y 90 y entre -180 y 180, y las zonas deben estar bien formadas (RN-10); las coordenadas tomadas del evento se revisan al ejecutar el paso y, si no son válidas, el paso falla sin reintentos. La instalación incluye el ejemplo *Incident alert*: evento `incident.reported` con `latitude`, `longitude`, `kind` (`security` o `event`) y `description`.
+
+- **CA-103a** Dado el ejemplo instalado y un evento `incident.reported` de tipo `security` dentro de la primera zona, la ejecución termina y el simulador recibe un SMS con el nombre de la zona y un enlace al mapa con las coordenadas del evento.
+- **CA-103b** Con el mismo ejemplo, un evento de tipo `event` que solo está dentro de la segunda zona envía un correo al equipo de eventos, y un punto fuera de todas las zonas envía un correo con la zona más cercana y su distancia.
+- **CA-103c** Dada una latitud mayor que 90 en el evento, el paso falla en el intento 1 y no se envía ningún mensaje. Dada una latitud escrita mayor que 90 o una línea de zona mal formada, la validación nombra el nodo.
+
+**RF-104 Pedidos de compra.** La acción **Create order** recibe el cliente, los artículos y el domicilio de entrega y registra el pedido en el servicio de pedidos, que el simulador ofrece en `POST /orders`. Sigue RN-09 y RN-29 y envía la referencia de RN-06. El servicio responde con `orderId`, `status` y `etaMinutes`, que los nodos siguientes pueden usar, y una referencia repetida recibe el mismo número de pedido. La instalación incluye el ejemplo *Purchase order*: el evento `purchase.requested` con `customer`, `items`, `address` y `email` crea el pedido, un ticket DOCX (RF-102) y un correo de confirmación.
+
+- **CA-104a** Dado el ejemplo instalado y un evento `purchase.requested`, la ejecución termina con un pedido en el simulador, un artefacto `ticket.docx` y un correo de confirmación cuyo asunto contiene el número de pedido.
+- **CA-104b** Dado un servicio de pedidos que registra el pedido y responde después del límite de 10 segundos, el paso se reintenta y el simulador conserva un solo pedido; el correo muestra el número asignado la primera vez.
 
 ## 8. Requisitos no funcionales
 

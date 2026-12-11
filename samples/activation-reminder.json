@@ -1,0 +1,23 @@
+{
+  "name": "Activation reminder",
+  "nodes": [
+    { "id": "signup", "type": "Event", "position": { "x": 0, "y": 0 }, "parameters": { "eventType": "user.registered" } },
+    { "id": "wait", "type": "Timer", "position": { "x": 0, "y": 112 }, "parameters": { "durationSeconds": 7200 } },
+    { "id": "check", "type": "Action", "operation": "Call webhook", "position": { "x": 0, "y": 224 },
+      "parameters": { "url": "http://simulator.invalid/http/account-status", "body": "{\"userId\": \"{event.userId}\"}" } },
+    { "id": "is_active", "type": "Condition", "position": { "x": 0, "y": 336 },
+      "parameters": { "path": "nodes.check.response.active", "operator": "=", "value": true } },
+    { "id": "remind", "type": "Action", "operation": "Send email", "position": { "x": 172, "y": 460 },
+      "parameters": { "recipient": "{event.email}", "subject": "Activate your account",
+        "body": "Your account is still waiting for activation." } },
+    { "id": "support", "type": "Action", "operation": "Send SMS", "position": { "x": 172, "y": 572 },
+      "parameters": { "phone": "+1 555 0100", "text": "{event.email} has not activated their account" } }
+  ],
+  "edges": [
+    { "source": "signup", "target": "wait" },
+    { "source": "wait", "target": "check" },
+    { "source": "check", "target": "is_active" },
+    { "source": "is_active", "target": "remind", "output": "no" },
+    { "source": "remind", "target": "support" }
+  ]
+}

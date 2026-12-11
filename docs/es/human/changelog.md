@@ -62,3 +62,7 @@ RF-100, ADR-100 y RH-100 especifican conexiones personales, operaciones de prove
 ## 1.3 — Servicios extensibles y artefactos locales
 
 RF-101, RF-102 y ADR-101 definen la incorporación independiente de proveedores, las tareas sin red y la publicación de artefactos. La evidencia real se declara por criterio.
+
+## 1.4 — Lugares y pedidos de compra
+
+RF-103 agrega la acción Check zone y el ejemplo *Incident alert*; RF-104 agrega la acción Create order, el receptor de pedidos del simulador y el ejemplo *Purchase order*. RF-90, RN-10 y el glosario incluyen ambas acciones. Lo pidió el profesor del curso como mejora después de la entrega del 2026-12-10.

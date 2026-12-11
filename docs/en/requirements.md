@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.3 |
+| Version | 1.4 |
 | Deadline | 2026-12-02 |
 | Team | 2 people + coding agents |
 | Scope source | [project-idea.txt](project-idea.txt) (course assignment) |
@@ -21,7 +21,7 @@
 
 **Reference example (from the assignment).** “When a new user registers, wait 2 hours, check whether they activated their account; if not, send a reminder email and notify support.” Ship it as an installed example workflow (RF-19).
 
-**Scope.** The assignment, role-based access, personal connections, extensible integrations and local artifact tasks (RF-30, RF-100, RF-101, RF-102).
+**Scope.** The assignment, role-based access, personal connections, extensible integrations, local artifact tasks, zone checks and purchase orders (RF-30, RF-100, RF-101, RF-102, RF-103, RF-104).
 
 | # | Assignment task | Requirements |
 |---|---|---|
@@ -66,7 +66,7 @@
 | **Step** | Work done by an execution at a node. Each action attempt is a step. |
 | **Context** | Readable execution data: `event.<field>` (event data), `nodes.<id>.statusCode` and `nodes.<id>.response.<field>` (result of a completed webhook or provider action). |
 | **Variable** | `{path}` in a parameter, replaced with a context value during execution (e.g. `{event.email}`). |
-| **Action** | Registered task from RF-06, RF-100, RF-101 or RF-102. |
+| **Action** | Registered task from RF-06, RF-100, RF-101, RF-102, RF-103 or RF-104. |
 | **Connector** | Provider descriptor or adapter with versioned trigger or action operations. |
 | **Connection** | Authorization granted by one Editor for one provider account. A workflow node references it by ID. |
 | **Outgoing webhook** | HTTP POST to a URL as a workflow action. |
@@ -105,7 +105,7 @@ Editing an active workflow's diagram does not change the version being executed 
 |---|---|
 | RN-06 | For simulator deliveries: The same delivery (same execution and node) is delivered **once**, despite retries or restarts: it carries a unique reference and the receiver discards duplicates. |
 | RN-09 | Retry an action that fails with a retryable error (RN-29 or CA-100e) up to **3 times**, after **1 min, 5 min and 30 min**. Once retries are exhausted, the execution becomes Failed. |
-| RN-10 | A workflow is **valid** if it has exactly one Event node; has no cycles; every node is reachable from the Event; node identifiers are unique; each non-Condition node has at most one output; each Condition has at most one “yes” and one “no” output; every Timer is longer than 0 and at most **90 days**; and it uses only registered actions (RF-06, RF-100, RF-101, RF-102) with valid parameters (well-formed URL, recipient present). |
+| RN-10 | A workflow is **valid** if it has exactly one Event node; has no cycles; every node is reachable from the Event; node identifiers are unique; each non-Condition node has at most one output; each Condition has at most one “yes” and one “no” output; every Timer is longer than 0 and at most **90 days**; and it uses only registered actions (RF-06, RF-100, RF-101, RF-102, RF-103, RF-104) with valid parameters (well-formed URL, recipient present, written coordinates on the map, well-formed zones). |
 | RN-11 | Each activation creates a workflow version. An execution keeps its starting version. |
 | RN-12 | Record every step: node, start, end, result, summarized input, attempt number and error, if any. Records cannot be changed or deleted. |
 | RN-29 | For RF-06: Retryable errors: network failure, timeout (**10 s**) and 5xx responses. Do not retry 4xx responses. Applies to all three actions, since all call third parties over HTTP. |
@@ -227,7 +227,7 @@ Editing an active workflow's diagram does not change the version being executed 
 
 ### 7.5 Third-party API simulator
 
-**RF-90 Simulator.** Separate application with **email**, **SMS** and **HTTP POST** receivers. Record received timestamp, destination, content and reference; discard duplicate references and show records in its own UI.
+**RF-90 Simulator.** Separate application with **email**, **SMS** and **HTTP POST** receivers. The order receiver of RF-104 also answers with the order number. Record received timestamp, destination, content and reference; discard duplicate references and show records in its own UI.
 - **CA-90a** Given a sent email, then the simulator shows recipient, subject, body and reference.
 - **CA-90b** Given an SMS and an HTTP POST, then show destination, content and reference.
 - **CA-90c** Given two messages with the same reference, then record only one and respond successfully to both.
@@ -284,6 +284,19 @@ Local operation examples use the same catalog. The evidence profile for these ro
 - **CA-102c** Given a script-writing step, download the generated Python script and pass its artifact ID plus a new input value to a local execution step. For the acceptance case the input is a string. The returned JSON file must contain that value and its length. Check the result after restarting the engine and verify the same artifact ID, bytes and digest.
 - **CA-102d** Given a timed-out or nonzero-exit script, fail the step, stop its child processes and publish zero partial files. A script cannot read another execution's workspace, host credentials or files outside its assigned inputs and workspace. Deny downloads by a different user. On recovery publish each successful output once per execution, node and output name.
 - **CA-102e** Given a flow mapping an external operation's output into a local report and its resulting artifact into a second external operation, the receiver obtains the same bytes and digest as the owner downloads from history.
+
+### 7.8 Places and purchase orders
+
+**RF-103 Check zone.** The **Check zone** action receives a latitude, a longitude and a list of zones, one per line as `name, latitude, longitude, radius in meters`. It finds the first zone whose circle holds the point, using great-circle distance, and gives later nodes `zone`, `inside`, `nearest`, `distanceMeters` and `mapUrl`. It calls no service. Written coordinates must lie from -90 to 90 and from -180 to 180 and zones must be well formed (RN-10); coordinates taken from the event are checked when the step runs and, if invalid, fail the step without retries. The installation includes the example *Incident alert*: event `incident.reported` with `latitude`, `longitude`, `kind` (`security` or `event`) and `description`.
+
+- **CA-103a** Given the installed example and an `incident.reported` event of kind `security` inside the first zone, the execution completes and the simulator receives one SMS with the zone name and a map link with the event coordinates.
+- **CA-103b** Given the same example, an event of kind `event` inside only the second zone sends one email to the events team, and a point outside every zone sends one email naming the nearest zone and its distance.
+- **CA-103c** Given a latitude above 90 in the event, the step fails at attempt 1 and no message is sent. Given a written latitude above 90 or a malformed zone line, validation names the node.
+
+**RF-104 Purchase orders.** The **Create order** action receives the customer, the items and the delivery address and places the order with the order service, which the simulator provides at `POST /orders`. It follows RN-09 and RN-29 and sends the RN-06 reference. The service answers with `orderId`, `status` and `etaMinutes`, which later nodes can use, and a repeated reference gets the same order number. The installation includes the example *Purchase order*: event `purchase.requested` with `customer`, `items`, `address` and `email` creates the order, a DOCX ticket (RF-102) and a confirmation email.
+
+- **CA-104a** Given the installed example and a `purchase.requested` event, the execution completes with one order in the simulator, one `ticket.docx` artifact and one confirmation email whose subject contains the order number.
+- **CA-104b** Given an order service that records the order and answers after the 10-second limit, the step is retried and the simulator keeps one order; the email shows the number assigned the first time.
 
 ## 8. Nonfunctional requirements
 
